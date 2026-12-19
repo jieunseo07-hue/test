@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "Post": {
+      "title": "Post",
+      "description": "A public bulletin board post stored in the posts collection without requiring authentication.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the post.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the author.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "content": {
+          "type": "string",
+          "description": "Multi-line body text of the post.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp when the post was created."
+        }
+      },
+      "required": ["title", "name", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/Post"
+      },
+      "description": "Public, append-only collection of bulletin board posts ordered newest first. No PII is stored; updates and deletes are disallowed."
+    }
+  }
+}

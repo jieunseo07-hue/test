@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['title', 'name', 'content', 'createdAt'])
+        && data.keys().hasOnly(['title', 'name', 'content', 'createdAt'])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.title.matches('.*\\S.*')
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 30
+        && data.name.matches('.*\\S.*')
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 2000
+        && data.content.matches('.*\\S.*')
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Public, login-free, append-only bulletin board posts collection.
+    // Contains zero PII. Updates and deletes are disallowed to prevent tampering.
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+      allow create: if isValidId(postId) && isValidPost(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
